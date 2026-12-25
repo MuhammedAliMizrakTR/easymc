@@ -59,8 +59,8 @@ Windows'ta üretilen dosyalar:
 
 ```
 release/
-├─ EasyMC-Desktop-Setup-2.0.0-x64.exe      # NSIS kurulum sihirbazı
-├─ EasyMC-Desktop-Portable-2.0.0-x64.exe   # kurulumsuz tek dosya
+├─ EasyMC-Desktop-Setup-2.0.1-x64.exe      # NSIS kurulum sihirbazı
+├─ EasyMC-Desktop-Portable-2.0.1-x64.exe   # kurulumsuz tek dosya
 └─ win-unpacked/                           # paketlenmiş uygulama (hata ayıklama)
 ```
 
@@ -150,14 +150,17 @@ npm test
   eşlemesi, oturum/join çağrıları ve auth sunucusunun tüm uç noktaları
 - `test/renderer.test.mjs` — gerçek `index.html` + `renderer.js`, jsdom
   içinde sahte köprüyle: token alma, gezinme, hata gösterimi, proxy başlatma
+- `test/main.test.mjs` — sahte `electron` modülüyle gerçek ana süreç: IPC
+  sözleşmesi, ayar kalıcılığı (token yazılmaz), auth sunucusunun başlatılıp
+  durdurulması
 
 Hiçbir test gerçek `easymc.io` servisine istek atmaz.
 
 ## Sürüm yayınlama
 
 ```bash
-git tag v2.0.0
-git push origin v2.0.0
+git tag v2.0.1
+git push origin v2.0.1
 ```
 
 Etiket itildiğinde GitHub Actions paketi üretir ve `.exe` dosyalarını sürüme

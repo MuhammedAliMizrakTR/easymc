@@ -38,7 +38,7 @@ async function mountApp(overrides = {}) {
     const bridge = {
         meta: async () => ({
             product: { name: 'EasyMC Desktop' },
-            version: '2.0.0',
+            version: '2.0.1',
             platform: 'win32 x64',
             versions: { electron: '45.0.0', chrome: '140', node: '22' },
             api: 'https://api.easymc.io/v1',
@@ -104,7 +104,7 @@ async function mountApp(overrides = {}) {
 
 test('boots: version, client settings and log history are rendered', async () => {
     const { doc } = await mountApp();
-    assert.equal(doc.getElementById('app-version').textContent, '2.0.0');
+    assert.equal(doc.getElementById('app-version').textContent, '2.0.1');
     assert.equal(doc.getElementById('meta-platform').textContent, 'win32 x64');
     assert.equal(doc.getElementById('client-version').textContent, '1.4.2');
     assert.equal(doc.getElementById('client-auth').textContent, 'https://authserver.easymc.io');

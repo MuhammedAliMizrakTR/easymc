@@ -132,8 +132,8 @@ EasyMC-Desktop-Portable-<sürüm>-x64.exe
   dosyalarını sürüme ekler:
 
 ```bash
-git tag v2.0.0
-git push origin v2.0.0
+git tag v2.0.1
+git push origin v2.0.1
 ```
 
 ## 7. Kod imzalama (isteğe bağlı)

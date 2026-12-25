@@ -18,6 +18,7 @@ import {
     type Settings,
     DEFAULT_SETTINGS,
     readSettings,
+    sanitizeSettings,
     writeSettings,
 } from './config';
 
@@ -265,8 +266,7 @@ function registerIpc() {
 
     ipcMain.handle('settings:get', () => settings);
     ipcMain.handle('settings:set', async (_e, patch: Partial<Settings>) => {
-        const next: Settings = { ...settings, ...patch };
-        next.proxyPort = Number(next.proxyPort) || DEFAULT_SETTINGS.proxyPort;
+        const next: Settings = sanitizeSettings({ ...settings, ...patch });
         await saveSettings(next);
         log('info', 'Ayarlar güncellendi.');
         return settings;
@@ -356,8 +356,9 @@ if (!app.requestSingleInstanceLock()) {
         createWindow();
 
         // Fire-and-forget: show the current EasyMC client version in the UI.
-        void easymc
-            .clientSettings()
+        // (Tests set EASYMC_SKIP_NETWORK=1 so that they never touch the network.)
+        void (process.env.EASYMC_SKIP_NETWORK === '1' ? Promise.resolve(null) : easymc
+            .clientSettings())
             .then((s: any) => {
                 clientSettingsCache = s;
                 log('info', `EasyMC API hazır (istemci ${s?.version ?? '?'}).`);

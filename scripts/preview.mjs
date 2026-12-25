@@ -35,7 +35,7 @@ window.easymc = (() => {
   return {
     meta: async () => ({
       product: { name: 'EasyMC Desktop' },
-      version: '2.0.0',
+      version: '2.0.1',
       platform: 'win32 x64',
       versions: { electron: '45.8.2', chrome: '140', node: '22' },
       api: 'https://api.easymc.io/v1',
@@ -60,7 +60,7 @@ window.easymc = (() => {
     openExternal: async () => false,
     log: {
       history: async () => [
-        { time: now(), level: 'info', message: 'EasyMC Desktop 2.0.0 açıldı. (DEMO)' },
+        { time: now(), level: 'info', message: 'EasyMC Desktop 2.0.1 açıldı. (DEMO)' },
         { time: now(), level: 'info', message: 'EasyMC API hazır (istemci 1.4.2).' }
       ],
       clear: async () => true,

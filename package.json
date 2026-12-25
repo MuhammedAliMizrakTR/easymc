@@ -1,6 +1,6 @@
 {
     "name": "easymc",
-    "version": "2.0.0",
+    "version": "2.0.1",
     "description": "EasyMC Desktop — a Windows desktop application (and library) for the easymc.io API. Built on the original easymc library by Corman (Cormanz).",
     "main": "dist/lib/index.js",
     "types": "dist/lib/index.d.ts",
@@ -39,7 +39,7 @@
         "start": "npm run build && electron dist/app/main.js",
         "dev": "npm run build && electron dist/app/main.js --dev",
         "preview": "npm run build && node scripts/preview.mjs",
-        "test": "npm run build && node --test test/smoke.test.mjs test/renderer.test.mjs",
+        "test": "npm run build && node --test test/smoke.test.mjs test/renderer.test.mjs test/main.test.mjs",
         "pack": "npm run build && electron-builder --dir --publish never",
         "dist:win": "npm run build && electron-builder --win --x64 --publish never",
         "dist:win:portable": "npm run build && electron-builder --win portable --x64 --publish never",

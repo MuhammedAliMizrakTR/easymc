@@ -76,13 +76,24 @@ export const DEFAULT_SETTINGS: Settings = {
 
 const SETTINGS_FILE = 'settings.json';
 
+/** Clamps/validates a settings object (used before every save). */
+export function sanitizeSettings(settings: Settings): Settings {
+    const port = Number(settings?.proxyPort);
+    return {
+        proxyPort: port >= 1024 && port <= 65535 ? port : DEFAULT_SETTINGS.proxyPort,
+        autoStartProxy: Boolean(settings?.autoStartProxy),
+        lastAuthServer: typeof settings?.lastAuthServer === 'string' ? settings.lastAuthServer : '',
+        theme: settings?.theme === 'light' ? 'light' : 'dark',
+    };
+}
+
 /** Reads `settings.json` from the user-data folder, merging with defaults. */
 export async function readSettings(userDataPath: string): Promise<Settings> {
     const file = path.join(userDataPath, SETTINGS_FILE);
     try {
         const raw = await fs.readFile(file, 'utf8');
         const parsed = JSON.parse(raw) as Partial<Settings>;
-        return sanitize({ ...DEFAULT_SETTINGS, ...parsed });
+        return sanitizeSettings({ ...DEFAULT_SETTINGS, ...parsed });
     } catch (err: any) {
         if (err?.code === 'ENOENT') return { ...DEFAULT_SETTINGS };
         throw err;
@@ -94,16 +105,6 @@ export async function writeSettings(userDataPath: string, settings: Settings): P
     const file = path.join(userDataPath, SETTINGS_FILE);
     await fs.mkdir(userDataPath, { recursive: true });
     const tmp = `${file}.tmp`;
-    await fs.writeFile(tmp, JSON.stringify(sanitize(settings), null, 2), 'utf8');
+    await fs.writeFile(tmp, JSON.stringify(sanitizeSettings(settings), null, 2), 'utf8');
     await fs.rename(tmp, file);
-}
-
-function sanitize(settings: Settings): Settings {
-    const port = Number(settings.proxyPort);
-    return {
-        proxyPort: port >= 1024 && port <= 65535 ? port : DEFAULT_SETTINGS.proxyPort,
-        autoStartProxy: Boolean(settings.autoStartProxy),
-        lastAuthServer: typeof settings.lastAuthServer === 'string' ? settings.lastAuthServer : '',
-        theme: settings.theme === 'light' ? 'light' : 'dark',
-    };
 }
