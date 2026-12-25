@@ -74,9 +74,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: EasyMC-Desktop-Windows-x64
-          path: |
-            release/*.exe
-            release/*.blockmap
+          path: release/*.exe
           if-no-files-found: error
           retention-days: 30
 
@@ -87,6 +85,10 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           $tag = "${{ github.ref_name }}"
+          # PowerShell joker karakterleri yerel komutlara genişletmez;
+          # bu yüzden dosya listesini kendimiz oluşturuyoruz.
+          $assets = @(Get-ChildItem release -Filter *.exe | ForEach-Object { $_.FullName })
+          if ($assets.Count -eq 0) { throw "release/ içinde .exe bulunamadı" }
           $notes = @"
           ## EasyMC Desktop $tag
 
@@ -103,7 +105,10 @@ jobs:
           Yalnızca kendi hesaplarınız ve eğitim amaçlı kullanın.
           "@
           $notes | Out-File -FilePath RELEASE_NOTES.md -Encoding utf8
-          gh release create $tag release/*.exe `
+          gh release create $tag `
             --title "EasyMC Desktop $tag" `
             --notes-file RELEASE_NOTES.md `
             --verify-tag
+          foreach ($file in $assets) {
+            gh release upload $tag $file --clobber
+          }
