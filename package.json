@@ -1,8 +1,9 @@
 {
     "name": "easymc",
-    "version": "1.0.6",
-    "description": "An API for easymc.io, a site which allows you to use tokens to login to Minecraft accounts.",
-    "main": "index.js",
+    "version": "2.0.0",
+    "description": "EasyMC Desktop — a Windows desktop application (and library) for the easymc.io API. Built on the original easymc library by Corman (Cormanz).",
+    "main": "dist/lib/index.js",
+    "types": "dist/lib/index.d.ts",
     "keywords": [
         "minecraft",
         "alts",
@@ -10,17 +11,105 @@
         "easymc",
         "easymc.io",
         "easymc api",
-        "easymc alts"
+        "easymc alts",
+        "electron",
+        "desktop"
     ],
-    "author": "Corman",
-    "license": "ISC",
+    "author": "Corman (Cormanz) — original easymc library",
+    "contributors": [
+        "Mualiy — prebuilt desktop application",
+        "MuhammedAliMizrakTR — Windows packaging, GUI and maintenance"
+    ],
+    "license": "MIT",
+    "homepage": "https://github.com/MuhammedAliMizrakTR/easymc",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/MuhammedAliMizrakTR/easymc.git"
+    },
+    "bugs": {
+        "url": "https://github.com/MuhammedAliMizrakTR/easymc/issues"
+    },
+    "engines": {
+        "node": ">=18"
+    },
+    "scripts": {
+        "clean": "node scripts/clean.mjs",
+        "build": "npm run clean && tsc -p tsconfig.json && node scripts/copy-assets.mjs",
+        "typecheck": "tsc -p tsconfig.json --noEmit",
+        "start": "npm run build && electron dist/app/main.js",
+        "dev": "npm run build && electron dist/app/main.js --dev",
+        "test": "npm run build && node --test test/smoke.test.mjs test/renderer.test.mjs",
+        "pack": "npm run build && electron-builder --dir --publish never",
+        "dist:win": "npm run build && electron-builder --win --x64 --publish never",
+        "dist:win:portable": "npm run build && electron-builder --win portable --x64 --publish never",
+        "dist:all": "npm run build && electron-builder --win --mac --linux --publish never"
+    },
     "dependencies": {
-        "@types/express": "^4.17.11",
-        "express": "^4.17.1",
-        "got": "^11.8.1",
-        "minecraft-data": "^2.78.0",
-        "minecraft-protocol": "github:Cormanz/node-minecraft-protocol",
-        "mineflayer": "^3.2.0",
-        "patch-module": "^0.1.0"
+        "express": "^4.22.3",
+        "got": "^11.8.6"
+    },
+    "optionalDependencies": {
+        "minecraft-protocol": "^1.68.0",
+        "mineflayer": "^4.39.1"
+    },
+    "devDependencies": {
+        "@types/express": "^4.17.25",
+        "@types/node": "^22.20.8",
+        "electron": "^45.8.2",
+        "electron-builder": "^26.18.0",
+        "jsdom": "^26.1.0",
+        "typescript": "~5.9.3"
+    },
+    "build": {
+        "appId": "io.easymc.desktop",
+        "productName": "EasyMC Desktop",
+        "copyright": "Copyright © 2021 CormanYT — original easymc library. Desktop application by Mualiy & MuhammedAliMizrakTR. Licensed under MIT.",
+        "directories": {
+            "output": "release",
+            "buildResources": "build"
+        },
+        "files": [
+            "dist/**/*",
+            "package.json",
+            "LICENSE",
+            "CREDITS.md",
+            "!**/*.map",
+            "!**/*.ts"
+        ],
+        "extraMetadata": {
+            "main": "dist/app/main.js"
+        },
+        "win": {
+            "icon": "build/icon.ico",
+            "target": [
+                {
+                    "target": "nsis",
+                    "arch": [
+                        "x64"
+                    ]
+                },
+                {
+                    "target": "portable",
+                    "arch": [
+                        "x64"
+                    ]
+                }
+            ]
+        },
+        "nsis": {
+            "oneClick": false,
+            "perMachine": false,
+            "allowElevation": true,
+            "allowToChangeInstallationDirectory": true,
+            "createDesktopShortcut": true,
+            "createStartMenuShortcut": true,
+            "shortcutName": "EasyMC Desktop",
+            "artifactName": "EasyMC-Desktop-Setup-${version}-${arch}.${ext}",
+            "uninstallDisplayName": "EasyMC Desktop ${version}"
+        },
+        "portable": {
+            "artifactName": "EasyMC-Desktop-Portable-${version}-${arch}.${ext}"
+        },
+        "publish": null
     }
 }

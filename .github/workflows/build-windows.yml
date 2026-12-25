@@ -1,0 +1,109 @@
+name: Windows build
+
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: windows-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # 1) TypeScript derlemesi + testler (hızlı, Linux üzerinde)
+  test:
+    name: Derleme ve testler
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Bağımlılıkları kur
+        run: npm ci --omit=optional
+
+      - name: Tip kontrolü
+        run: npm run typecheck
+
+      - name: Testler
+        run: npm test
+
+  # 2) Windows kurulum paketi (.exe)
+  windows:
+    name: Windows paketi (NSIS + portable)
+    needs: test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Bağımlılıkları kur
+        # mineflayer / minecraft-protocol isteğe bağlıdır: masaüstü uygulaması
+        # bunları kullanmaz, bu yüzden kurulmaz (daha küçük ve hızlı paket).
+        run: npm ci --omit=optional
+
+      - name: Derle
+        run: npm run build
+
+      - name: Windows paketini üret
+        run: npx electron-builder --win --x64 --publish never
+        env:
+          # Kod imzalama sertifikası yoksa imzalama adımını atla.
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+
+      - name: Paket özeti
+        shell: pwsh
+        run: |
+          Get-ChildItem release -Filter *.exe | ForEach-Object {
+            "{0}  {1:N1} MB" -f $_.Name, ($_.Length / 1MB)
+          }
+
+      - name: Kurulum dosyalarını yükle (artifact)
+        uses: actions/upload-artifact@v4
+        with:
+          name: EasyMC-Desktop-Windows-x64
+          path: |
+            release/*.exe
+            release/*.blockmap
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Sürüm yayınla (etiket ile)
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $notes = @"
+          ## EasyMC Desktop $tag
+
+          Windows x64 kurulum dosyası ve taşınabilir (portable) sürüm.
+
+          - **Setup (.exe)** — kurulum sihirbazı, başlat menüsü ve masaüstü kısayolu
+          - **Portable (.exe)** — kurulum gerektirmez, tek dosya
+
+          ### Emeği geçenler
+          - **Corman (Cormanz)** — orijinal `easymc` kütüphanesi (MIT, © 2021)
+          - **Mualiy** — prebuild (derlenmiş) uygulama
+          - **MuhammedAliMizrakTR** — Windows paketleme, arayüz ve bakım
+
+          Yalnızca kendi hesaplarınız ve eğitim amaçlı kullanın.
+          "@
+          $notes | Out-File -FilePath RELEASE_NOTES.md -Encoding utf8
+          gh release create $tag release/*.exe `
+            --title "EasyMC Desktop $tag" `
+            --notes-file RELEASE_NOTES.md `
+            --verify-tag
