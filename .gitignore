@@ -29,3 +29,4 @@ desktop.ini
 # Test artifacts
 coverage/
 .nyc_output/
+.preview/

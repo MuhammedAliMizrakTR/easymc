@@ -38,6 +38,7 @@
         "typecheck": "tsc -p tsconfig.json --noEmit",
         "start": "npm run build && electron dist/app/main.js",
         "dev": "npm run build && electron dist/app/main.js --dev",
+        "preview": "npm run build && node scripts/preview.mjs",
         "test": "npm run build && node --test test/smoke.test.mjs test/renderer.test.mjs",
         "pack": "npm run build && electron-builder --dir --publish never",
         "dist:win": "npm run build && electron-builder --win --x64 --publish never",

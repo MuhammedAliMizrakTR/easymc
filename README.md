@@ -50,6 +50,7 @@ cd easymc
 npm ci                  # bağımlılıklar
 npm run build           # TypeScript -> dist/ (ve arayüz dosyaları)
 npm start               # uygulamayı geliştirme modunda çalıştır
+npm run preview         # arayüzü tarayıcıda demo verilerle göster (:4173)
 npm test                # API + auth sunucusu + arayüz testleri
 npm run dist:win        # Windows kurulum paketi -> release/
 ```

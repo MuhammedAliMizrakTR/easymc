@@ -63,9 +63,15 @@ dist/
 ## 3. Geliştirme modunda çalıştırma
 
 ```bash
-npm start     # derle + electron dist/app/main.js
-npm run dev   # aynısı + DevTools açık
+npm start       # derle + electron dist/app/main.js
+npm run dev     # aynısı + DevTools açık
+npm run preview # arayüzü tarayıcıda göster (http://localhost:4173, demo veriler)
 ```
+
+`npm run preview`, gerçek `index.html`/`styles.css`/`renderer.js` dosyalarını
+`.preview/` altına kopyalar ve `window.easymc` köprüsünü sahte verilerle
+doldurur. Electron açmadan arayüzü görmek / göstermek için idealdir; **gerçek
+API çağrısı yapılmaz**.
 
 ## 4. Testler
 

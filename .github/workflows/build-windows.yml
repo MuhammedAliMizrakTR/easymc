@@ -98,7 +98,7 @@ jobs:
           - **Portable (.exe)** — kurulum gerektirmez, tek dosya
 
           ### Emeği geçenler
-          - **Corman (Cormanz)** — orijinal `easymc` kütüphanesi (MIT, © 2021)
+          - **Corman (Cormanz)** — orijinal easymc kütüphanesi (MIT, © 2021)
           - **Mualiy** — prebuild (derlenmiş) uygulama
           - **MuhammedAliMizrakTR** — Windows paketleme, arayüz ve bakım
 
