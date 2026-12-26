@@ -53,6 +53,7 @@ window.easymc = (() => {
         originalRepo: 'https://github.com/Cormanz/easymc',
         forkRepo: 'https://github.com/MuhammedAliMizrakTR/easymc',
         easymcSite: 'https://easymc.io',
+        infoSite: 'https://easymc.org',
         issues: 'https://github.com/MuhammedAliMizrakTR/easymc/issues',
         license: 'https://github.com/Cormanz/easymc/blob/main/LICENSE'
       }
@@ -67,11 +68,22 @@ window.easymc = (() => {
       onLine: (cb) => { listeners.push(cb); return () => {}; }
     },
     settings: {
-      get: async () => ({ proxyPort: 32123, autoStartProxy: false, theme: 'dark' }),
+      get: async () => ({
+        apiBaseUrl: 'https://api.easymc.io/v1',
+        proxyPort: 32123,
+        autoStartProxy: false,
+        theme: 'dark'
+      }),
       set: async (patch) => patch,
       onChange: () => () => {}
     },
     easy: {
+      service: async () => ({
+        online: true,
+        api: 'https://api.easymc.io/v1',
+        version: '1.4.2',
+        message: null
+      }),
       clientSettings: async () => ({ version: '1.4.2', authServer: 'https://authserver.easymc.io' }),
       redeem: async (token) => {
         await new Promise((r) => setTimeout(r, 500));
