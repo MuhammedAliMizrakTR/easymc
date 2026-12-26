@@ -19,3 +19,14 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+---
+
+The desktop application in this repository (Electron main process, the user
+interface, the Windows packaging configuration and the build tooling) is a
+derivative work distributed under the same MIT license:
+
+Copyright (c) 2026 EasyMC Desktop contributors — Mualiy (prebuilt application)
+and MuhammedAliMizrakTR (Windows packaging, interface, maintenance)
+
+The original library remains Copyright (c) 2021 CormanYT. See CREDITS.md.

@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="tr">
+    <head>
+        <meta charset="utf-8" />
+        <meta
+            http-equiv="Content-Security-Policy"
+            content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self';"
+        />
+        <title>EasyMC Desktop</title>
+        <link rel="stylesheet" href="styles.css" />
+    </head>
+    <body>
+        <div class="app">
+            <!-- Sidebar -->
+            <aside class="sidebar">
+                <div class="brand">
+                    <div class="brand-mark" aria-hidden="true">
+                        <svg viewBox="0 0 32 32" width="28" height="28">
+                            <path
+                                d="M16 2 4 8v10c0 6.6 5 11.4 12 12 7-0.6 12-5.4 12-12V8L16 2z"
+                                fill="url(#g)"
+                                opacity="0.95"
+                            />
+                            <path d="M10 16.5l4 4 8-8.5" stroke="#0b0d12" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+                            <defs>
+                                <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+                                    <stop offset="0" stop-color="#5eead4" />
+                                    <stop offset="1" stop-color="#3b82f6" />
+                                </linearGradient>
+                            </defs>
+                        </svg>
+                    </div>
+                    <div class="brand-text">
+                        <strong>EasyMC</strong>
+                        <span>Desktop</span>
+                    </div>
+                </div>
+
+                <nav class="nav" id="nav">
+                    <button class="nav-item active" data-panel="account">
+                        <span class="dot"></span> Hesap
+                    </button>
+                    <button class="nav-item" data-panel="session"><span class="dot"></span> Oturum</button>
+                    <button class="nav-item" data-panel="proxy"><span class="dot"></span> Auth sunucusu</button>
+                    <button class="nav-item" data-panel="log"><span class="dot"></span> Günlük</button>
+                    <button class="nav-item" data-panel="about"><span class="dot"></span> Hakkında</button>
+                </nav>
+
+                <div class="sidebar-footer">
+                    <div class="pill" id="api-pill">API: bağlanıyor…</div>
+                    <div class="muted small">v<span id="app-version">–</span> · MIT</div>
+                </div>
+            </aside>
+
+            <!-- Content -->
+            <main class="content">
+                <header class="topbar">
+                    <div>
+                        <h1 id="panel-title">Hesap</h1>
+                        <p class="muted" id="panel-subtitle">
+                            EasyMC token'ını gir, hesabı ve oturumunu al.
+                        </p>
+                    </div>
+                    <div class="status" id="status">
+                        <span class="status-dot" id="status-dot"></span>
+                        <span id="status-text">Hazır</span>
+                    </div>
+                </header>
+
+                <!-- Servis uyarı şeridi -->
+                <div class="banner" id="service-banner" hidden>
+                    <div class="banner-body">
+                        <strong>Servis kapalı</strong>
+                        <span id="service-banner-text">—</span>
+                    </div>
+                    <button class="btn ghost small-btn" id="service-retry">Tekrar dene</button>
+                </div>
+
+                <!-- Hesap -->
+                <section class="panel active" id="panel-account">
+                    <div class="card">
+                        <label class="label" for="token">EasyMC token</label>
+                        <div class="row">
+                            <input
+                                id="token"
+                                class="input"
+                                type="text"
+                                placeholder="ör. 6f1c9a0d-1b2c-…"
+                                autocomplete="off"
+                                spellcheck="false"
+                            />
+                            <button class="btn primary" id="redeem-btn">Hesabı al</button>
+                        </div>
+                        <p class="hint">
+                            Token yalnızca bu oturum boyunca bellekte tutulur, diske yazılmaz.
+                            Her token genelde tek kez kullanılabilir.
+                        </p>
+                    </div>
+
+                    <div class="card" id="account-card" hidden>
+                        <div class="account">
+                            <div class="head" id="account-head">?</div>
+                            <div class="account-info">
+                                <h2 id="account-name">—</h2>
+                                <div class="kv">
+                                    <span>UUID</span><code id="account-uuid">—</code>
+                                </div>
+                                <div class="kv">
+                                    <span>Oturum</span><code id="account-session">—</code>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row wrap">
+                            <button class="btn" data-copy="account-name">Kullanıcı adını kopyala</button>
+                            <button class="btn" data-copy="account-uuid">UUID kopyala</button>
+                            <button class="btn" data-copy="account-session">Oturumu kopyala</button>
+                            <button class="btn ghost" id="check-session-btn">Oturumu sorgula</button>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <h3>Servis adresi</h3>
+                        <div class="row">
+                            <input
+                                class="input"
+                                id="api-url"
+                                type="text"
+                                placeholder="https://api.easymc.io/v1"
+                                spellcheck="false"
+                                autocomplete="off"
+                            />
+                            <button class="btn" id="api-save">Kaydet</button>
+                        </div>
+                        <p class="hint">
+                            easymc.io alan adı park edilmiş durumda. Servis başka bir adrese
+                            taşınırsa ya da kendi sunucunu kullanacaksan adresi buradan
+                            değiştirebilirsin. <code>EASYMC_API_URL</code> ortam değişkeni bu
+                            ayardan önceliklidir.
+                        </p>
+                    </div>
+
+                    <div class="card" id="client-card">
+                        <h3>EasyMC istemci bilgisi</h3>
+                        <div class="grid">
+                            <div class="kv"><span>Sürüm</span><code id="client-version">—</code></div>
+                            <div class="kv"><span>Auth sunucu</span><code id="client-auth">—</code></div>
+                        </div>
+                        <button class="btn ghost small-btn" id="refresh-client-btn">Yenile</button>
+                    </div>
+                </section>
+
+                <!-- Oturum -->
+                <section class="panel" id="panel-session">
+                    <div class="card">
+                        <h3>Oturum araçları</h3>
+                        <p class="hint">
+                            Oturumlar sekmesi, aldığın hesapların oturumunu doğrudan kontrol
+                            etmeni sağlar. Oturum jetonlarını yalnızca sen görürsün.
+                        </p>
+                        <div class="row">
+                            <button class="btn" id="refresh-sessions-btn">Hepsinin durumunu sorgula</button>
+                        </div>
+                        <ul class="session-list" id="session-list">
+                            <li class="empty">Henüz bir hesap almadın.</li>
+                        </ul>
+                    </div>
+
+                    <div class="card">
+                        <h3>Sunucuya katılma (join)</h3>
+                        <div class="row">
+                            <select class="input" id="join-session"></select>
+                            <input class="input" id="join-server" placeholder="serverId / server hash" />
+                            <button class="btn primary" id="join-btn">Katıl</button>
+                        </div>
+                        <p class="hint">
+                            Bu, Minecraft istemcisinin oturum sunucusuna gönderdiği isteğin
+                            aynısıdır. Yerel auth sunucusu bunu senin için yapar.
+                        </p>
+                    </div>
+                </section>
+
+                <!-- Auth proxy -->
+                <section class="panel" id="panel-proxy">
+                    <div class="card">
+                        <h3>Yerel auth sunucusu</h3>
+                        <p class="hint">
+                            Minecraft istemcisinin oturum isteklerini karşılayan küçük bir
+                            sunucu. Çalıştırdığında istemcinin <code>authserver</code> adresini
+                            aşağıdaki URL yapabilirsin (veya EasyMC istemcisini kullanabilirsin).
+                        </p>
+                        <div class="row">
+                            <label class="label inline" for="proxy-port">Port</label>
+                            <input class="input narrow" id="proxy-port" type="number" min="1024" max="65535" />
+                            <button class="btn primary" id="proxy-start-btn">Başlat</button>
+                            <button class="btn ghost" id="proxy-stop-btn" disabled>Durdur</button>
+                        </div>
+                        <div class="proxy-status" id="proxy-status">
+                            <span class="badge off" id="proxy-badge">Kapalı</span>
+                            <code id="proxy-url">—</code>
+                            <button class="btn ghost small-btn" id="proxy-copy-btn" disabled>Kopyala</button>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <h3>Desteklenen uç noktalar</h3>
+                        <ul class="endpoints">
+                            <li><code>POST /authenticate</code><span>Token → oturum</span></li>
+                            <li><code>POST /refresh</code><span>403 (token yenilenemez)</span></li>
+                            <li><code>POST /validate</code><span>204</span></li>
+                            <li><code>POST /session/minecraft/join</code><span>sunucuya katılma</span></li>
+                            <li><code>GET /session/minecraft/hasJoined</code><span>profil doğrulama</span></li>
+                            <li><code>GET /session/minecraft/profile/:uuid</code><span>profil</span></li>
+                        </ul>
+                    </div>
+                </section>
+
+                <!-- Günlük -->
+                <section class="panel" id="panel-log">
+                    <div class="card">
+                        <div class="row space">
+                            <h3>Günlük</h3>
+                            <div class="row">
+                                <label class="switch">
+                                    <input type="checkbox" id="autoscroll" checked />
+                                    <span>Otomatik kaydır</span>
+                                </label>
+                                <button class="btn ghost small-btn" id="log-clear-btn">Temizle</button>
+                            </div>
+                        </div>
+                        <pre class="log" id="log"></pre>
+                    </div>
+                </section>
+
+                <!-- Hakkında -->
+                <section class="panel" id="panel-about">
+                    <div class="card">
+                        <h3>Emeği geçenler</h3>
+                        <p class="hint">
+                            Bu uygulama orijinal <strong>easymc</strong> kütüphanesinin üzerine
+                            kurulmuştur. Orijinal yazarın emeği ve lisansı korunur.
+                        </p>
+                        <ul class="credits" id="credits"></ul>
+                    </div>
+
+                    <div class="card">
+                        <h3>Servis durumu</h3>
+                        <p class="hint">
+                            <strong>easymc.io</strong> token servisi 2024'te kalıcı olarak
+                            kapatıldı; alan adı bugün park edilmiş durumda ve eski API
+                            (<code>api.easymc.io/v1</code>) yerine bir barındırma sayfası
+                            dönüyor. <strong>easymc.org</strong> ise yalnızca bilgi
+                            sitesidir: orada da API yoktur, sayfa sadece kütüphaneyi ve
+                            geçmişini anlatır.
+                        </p>
+                        <p class="hint">
+                            Bu uygulama servis kapalıyken de çalışır: geçmiş oturumlarını
+                            görüntüleyebilir, yerel auth sunucusunu kullanabilir ve uyumlu
+                            bir API adresi varsa <em>Hesap → Servis adresi</em> alanından
+                            ona yönlendirebilirsin (veya <code>EASYMC_API_URL</code> ortam
+                            değişkeni).
+                        </p>
+                        <div class="row wrap" id="service-links"></div>
+                    </div>
+
+                    <div class="card">
+                        <h3>Lisans ve sorumluluk</h3>
+                        <p class="hint">
+                            MIT lisansı. Orijinal kütüphane © 2021 CormanYT. Bu masaüstü
+                            uygulaması MIT lisansının şartları altında dağıtılır; lisans metni
+                            kurulum klasöründeki <code>LICENSE</code> dosyasındadır.
+                        </p>
+                        <p class="hint warn">
+                            Yalnızca kendi hesapların ve eğitim amaçlı kullan. Minecraft /
+                            Microsoft kullanım koşullarına ve easymc.io şartlarına uymak
+                            kullanıcının sorumluluğundadır. Bu uygulama captcha aşmaz, toplu
+                            hesap üretmez ve hesap satmaz.
+                        </p>
+                        <div class="row wrap" id="links"></div>
+                    </div>
+
+                    <div class="card">
+                        <h3>Sürüm bilgisi</h3>
+                        <div class="grid">
+                            <div class="kv"><span>Uygulama</span><code id="meta-version">—</code></div>
+                            <div class="kv"><span>Platform</span><code id="meta-platform">—</code></div>
+                            <div class="kv"><span>Electron</span><code id="meta-electron">—</code></div>
+                            <div class="kv"><span>Chromium</span><code id="meta-chrome">—</code></div>
+                            <div class="kv"><span>Node</span><code id="meta-node">—</code></div>
+                            <div class="kv"><span>API</span><code id="meta-api">—</code></div>
+                        </div>
+                    </div>
+                </section>
+            </main>
+        </div>
+
+        <div class="toast" id="toast"></div>
+        <script src="renderer.js"></script>
+    </body>
+</html>
