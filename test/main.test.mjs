@@ -30,7 +30,7 @@ let userData;
 const electronMock = {
     app: {
         requestSingleInstanceLock: () => true,
-        getVersion: () => '2.0.1',
+        getVersion: () => '2.1.0',
         getPath: () => userData,
         setAppUserModelId: () => undefined,
         whenReady: () => Promise.resolve(),
@@ -111,6 +111,7 @@ test('beklenen IPC kanalları kayıtlı (preload sözleşmesi)', () => {
         'log:clear',
         'settings:get',
         'settings:set',
+        'api:service',
         'api:clientSettings',
         'api:redeem',
         'api:sessionStatus',
@@ -125,7 +126,7 @@ test('beklenen IPC kanalları kayıtlı (preload sözleşmesi)', () => {
 
 test('app:meta atıfları ve sürüm bilgisini taşır', async () => {
     const meta = await handlers.get('app:meta')();
-    assert.equal(meta.version, '2.0.1');
+    assert.equal(meta.version, '2.1.0');
     assert.equal(meta.credits[0].name, 'Corman (Cormanz)');
     assert.ok(meta.credits.some((credit) => credit.name === 'Mualiy'));
     assert.ok(meta.credits.some((credit) => credit.name === 'MuhammedAliMizrakTR'));
@@ -144,6 +145,21 @@ test('ayarlar diske yazılır, token yazılmaz', async () => {
     // Geçersiz port varsayılana döner.
     const fixed = await handlers.get('settings:set')({}, { proxyPort: 12 });
     assert.equal(fixed.proxyPort, 32123);
+});
+
+test('API adresi ayarlanabilir, geçersiz değer varsayılana döner', async () => {
+    const saved = await handlers.get('settings:set')({}, {
+        apiBaseUrl: 'https://api.example.org/v1/',
+    });
+    assert.equal(saved.apiBaseUrl, 'https://api.example.org/v1');
+
+    const invalid = await handlers.get('settings:set')({}, { apiBaseUrl: 'javascript:alert(1)' });
+    assert.equal(invalid.apiBaseUrl, 'https://api.easymc.io/v1');
+
+    // Servis durumu her zaman bir nesne döner (asla throw etmez).
+    const state = await handlers.get('api:service')({}, true);
+    assert.equal(typeof state.online, 'boolean');
+    assert.equal(state.api, 'https://api.easymc.io/v1');
 });
 
 test('proxy:start → sağlık kontrolü → proxy:stop', async () => {

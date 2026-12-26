@@ -67,6 +67,15 @@
                     </div>
                 </header>
 
+                <!-- Servis uyarı şeridi -->
+                <div class="banner" id="service-banner" hidden>
+                    <div class="banner-body">
+                        <strong>Servis kapalı</strong>
+                        <span id="service-banner-text">—</span>
+                    </div>
+                    <button class="btn ghost small-btn" id="service-retry">Tekrar dene</button>
+                </div>
+
                 <!-- Hesap -->
                 <section class="panel active" id="panel-account">
                     <div class="card">
@@ -107,6 +116,27 @@
                             <button class="btn" data-copy="account-session">Oturumu kopyala</button>
                             <button class="btn ghost" id="check-session-btn">Oturumu sorgula</button>
                         </div>
+                    </div>
+
+                    <div class="card">
+                        <h3>Servis adresi</h3>
+                        <div class="row">
+                            <input
+                                class="input"
+                                id="api-url"
+                                type="text"
+                                placeholder="https://api.easymc.io/v1"
+                                spellcheck="false"
+                                autocomplete="off"
+                            />
+                            <button class="btn" id="api-save">Kaydet</button>
+                        </div>
+                        <p class="hint">
+                            easymc.io alan adı park edilmiş durumda. Servis başka bir adrese
+                            taşınırsa ya da kendi sunucunu kullanacaksan adresi buradan
+                            değiştirebilirsin. <code>EASYMC_API_URL</code> ortam değişkeni bu
+                            ayardan önceliklidir.
+                        </p>
                     </div>
 
                     <div class="card" id="client-card">
@@ -210,6 +240,26 @@
                             kurulmuştur. Orijinal yazarın emeği ve lisansı korunur.
                         </p>
                         <ul class="credits" id="credits"></ul>
+                    </div>
+
+                    <div class="card">
+                        <h3>Servis durumu</h3>
+                        <p class="hint">
+                            <strong>easymc.io</strong> token servisi 2024'te kalıcı olarak
+                            kapatıldı; alan adı bugün park edilmiş durumda ve eski API
+                            (<code>api.easymc.io/v1</code>) yerine bir barındırma sayfası
+                            dönüyor. <strong>easymc.org</strong> ise yalnızca bilgi
+                            sitesidir: orada da API yoktur, sayfa sadece kütüphaneyi ve
+                            geçmişini anlatır.
+                        </p>
+                        <p class="hint">
+                            Bu uygulama servis kapalıyken de çalışır: geçmiş oturumlarını
+                            görüntüleyebilir, yerel auth sunucusunu kullanabilir ve uyumlu
+                            bir API adresi varsa <em>Hesap → Servis adresi</em> alanından
+                            ona yönlendirebilirsin (veya <code>EASYMC_API_URL</code> ortam
+                            değişkeni).
+                        </p>
+                        <div class="row wrap" id="service-links"></div>
                     </div>
 
                     <div class="card">

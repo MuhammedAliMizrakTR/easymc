@@ -131,6 +131,8 @@ async function redeem() {
     } catch (error) {
         setStatus('Hata', 'err');
         toast(cleanError(error), 'error');
+        // Şerit güncellensin ama durum satırındaki hata mesajı korunsun.
+        void refreshService({ updateStatus: false });
     } finally {
         button.disabled = false;
         button.textContent = 'Hesabı al';
@@ -162,21 +164,62 @@ $('check-session-btn').addEventListener('click', async () => {
     }
 });
 
-async function loadClientSettings(refresh = false) {
-    try {
-        const settings = await bridge.easy.clientSettings(refresh);
-        $('client-version').textContent = settings?.version ?? '—';
-        $('client-auth').textContent = settings?.authServer ?? '—';
-        $('api-pill').textContent = `API: ${settings?.version ? 'v' + settings.version : 'bağlı'}`;
-        if (!refresh) setStatus('Hazır', 'ok');
-    } catch (error) {
-        $('api-pill').textContent = 'API: ulaşılamıyor';
-        setStatus('API hatası', 'err');
-        if (refresh) toast(cleanError(error), 'error');
+function renderService(state) {
+    const banner = $('service-banner');
+    if (state?.online) {
+        banner.hidden = true;
+        $('api-pill').textContent = `API: ${state.version ? 'v' + state.version : 'bağlı'}`;
+        return;
     }
+    banner.hidden = false;
+    $('service-banner-text').textContent =
+        state?.message ?? 'easymc.io API adresine ulaşılamıyor.';
+    $('api-pill').textContent = 'API: kapalı';
+    $('client-version').textContent = '—';
+    $('client-auth').textContent = '—';
 }
 
-$('refresh-client-btn').addEventListener('click', () => loadClientSettings(true));
+/** Servis durumunu sorar; ayaktaysa istemci bilgilerini de tazeler. */
+async function refreshService({ retry = false, notify = false, updateStatus = true } = {}) {
+    let state;
+    try {
+        state = await bridge.easy.service(retry);
+    } catch (error) {
+        state = { online: false, message: cleanError(error) };
+    }
+    renderService(state);
+
+    if (state.online) {
+        try {
+            const settings = await bridge.easy.clientSettings();
+            $('client-version').textContent = settings?.version ?? '—';
+            $('client-auth').textContent = settings?.authServer ?? '—';
+        } catch {
+            /* servis yeni düştüyse bilgiler '—' kalır */
+        }
+        if (updateStatus) setStatus('Hazır', 'ok');
+        if (notify) toast('Servis çalışıyor', 'success');
+    } else {
+        if (updateStatus) setStatus('Servis kapalı', 'err');
+        if (notify) toast('Servis hâlâ yanıt vermiyor', 'error');
+    }
+    return state;
+}
+
+$('refresh-client-btn').addEventListener('click', () => refreshService({ retry: true, notify: true }));
+$('service-retry').addEventListener('click', () => refreshService({ retry: true, notify: true }));
+
+$('api-save').addEventListener('click', async () => {
+    const value = $('api-url').value.trim();
+    try {
+        const settings = await bridge.settings.set({ apiBaseUrl: value });
+        $('api-url').value = settings.apiBaseUrl;
+        toast('API adresi kaydedildi', 'success');
+        await refreshService({ retry: true });
+    } catch (error) {
+        toast(cleanError(error), 'error');
+    }
+});
 
 /* ------------------------------------------------------------------ */
 /* Oturumlar                                                            */
@@ -333,17 +376,39 @@ $('proxy-copy-btn').addEventListener('click', () => {
 /* Günlük                                                               */
 /* ------------------------------------------------------------------ */
 
-function appendLog(entry) {
-    const logEl = $('log');
-    const line = document.createElement('div');
+let lastLogLine = null;
+
+function paintLogLine(line, entry) {
+    line.textContent = '';
     line.className = `l-${entry.level}`;
 
     const time = document.createElement('span');
     time.className = 'l-time';
     time.textContent = `${fmtTime(entry.time)} `;
 
-    line.append(time, document.createTextNode(entry.message));
-    logEl.appendChild(line);
+    const text = document.createTextNode(entry.message);
+    line.append(time, text);
+
+    // Aynı hata tekrarlandıysa tek satırda "×N" olarak gösterilir.
+    if ((entry.count ?? 1) > 1) {
+        const badge = document.createElement('span');
+        badge.className = 'l-count';
+        badge.textContent = ` ×${entry.count}`;
+        line.appendChild(badge);
+    }
+}
+
+function appendLog(entry) {
+    const logEl = $('log');
+
+    if (entry.replaced && lastLogLine) {
+        paintLogLine(lastLogLine, entry);
+    } else {
+        const line = document.createElement('div');
+        paintLogLine(line, entry);
+        logEl.appendChild(line);
+        lastLogLine = line;
+    }
 
     while (logEl.childElementCount > 600) logEl.firstElementChild.remove();
     if ($('autoscroll').checked) logEl.scrollTop = logEl.scrollHeight;
@@ -402,13 +467,32 @@ function renderCredits(credits) {
     });
 }
 
+/** Hakkında → "Servis durumu" altındaki bağlantılar. */
+function renderServiceLinks(links) {
+    const container = $('service-links');
+    container.innerHTML = '';
+    const entries = [
+        ['easymc.org (bilgi sitesi)', links?.infoSite],
+        ['Orijinal depo (Cormanz)', links?.originalRepo],
+    ].filter(([, url]) => Boolean(url));
+
+    entries.forEach(([label, url]) => {
+        const btn = document.createElement('button');
+        btn.className = 'btn ghost small-btn';
+        btn.textContent = label;
+        btn.addEventListener('click', () => bridge.openExternal(url).catch(() => undefined));
+        container.appendChild(btn);
+    });
+}
+
 function renderLinks(links) {
     const container = $('links');
     container.innerHTML = '';
     const labels = {
         originalRepo: 'Orijinal depo (Cormanz)',
         forkRepo: 'Bu çatal (fork)',
-        easymcSite: 'easymc.io',
+        easymcSite: 'easymc.io (kapalı)',
+        infoSite: 'easymc.org (bilgi sitesi)',
         issues: 'Hata bildir',
         license: 'Lisans',
     };
@@ -437,6 +521,7 @@ async function init() {
         $('meta-api').textContent = meta.api;
         renderCredits(meta.credits);
         renderLinks(meta.links);
+        renderServiceLinks(meta.links);
     } catch (error) {
         toast(cleanError(error), 'error');
     }
@@ -444,6 +529,7 @@ async function init() {
     try {
         const settings = await bridge.settings.get();
         $('proxy-port').value = settings.proxyPort;
+        $('api-url').value = settings.apiBaseUrl ?? '';
         if (settings.theme === 'light') document.body.dataset.theme = 'light';
     } catch {
         /* varsayılanlarla devam */
@@ -451,7 +537,7 @@ async function init() {
 
     await loadLogHistory();
     await refreshProxy();
-    await loadClientSettings();
+    await refreshService();
 
     $('token').focus();
 }

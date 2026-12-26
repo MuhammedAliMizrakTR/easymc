@@ -255,6 +255,42 @@ body {
     background-clip: content-box;
 }
 
+/* ---------------- Banner ---------------- */
+
+.banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 14px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px solid rgba(251, 191, 36, 0.35);
+    background: linear-gradient(180deg, rgba(251, 191, 36, 0.12), rgba(251, 191, 36, 0.05));
+}
+
+.banner[hidden] {
+    display: none;
+}
+
+.banner-body {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+
+.banner-body strong {
+    color: var(--warn);
+    font-size: 13px;
+}
+
+.banner-body span {
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: #e7dcc0;
+}
+
 /* ---------------- Cards ---------------- */
 
 .card {
@@ -593,6 +629,11 @@ code {
 
 .log .l-time {
     color: #56637a;
+}
+
+.log .l-count {
+    color: #56637a;
+    font-weight: 600;
 }
 
 .switch {

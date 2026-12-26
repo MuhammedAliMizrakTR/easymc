@@ -15,10 +15,14 @@ export const PRODUCT = {
     license: 'MIT',
 };
 
+/** Varsayılan EasyMC API adresi. */
+export const DEFAULT_API_URL = 'https://api.easymc.io/v1';
+
 export const LINKS = {
     originalRepo: 'https://github.com/Cormanz/easymc',
     forkRepo: 'https://github.com/MuhammedAliMizrakTR/easymc',
     easymcSite: 'https://easymc.io',
+    infoSite: 'https://easymc.org',
     issues: 'https://github.com/MuhammedAliMizrakTR/easymc/issues',
     license: 'https://github.com/Cormanz/easymc/blob/main/LICENSE',
 };
@@ -57,6 +61,11 @@ export const CREDITS: Credit[] = [
 ];
 
 export interface Settings {
+    /**
+     * EasyMC API adresi. Servis taşınırsa veya kendi sunucunu kullanacaksan
+     * arayüzden değiştirilebilir (`EASYMC_API_URL` ortam değişkeni önceliklidir).
+     */
+    apiBaseUrl: string;
     /** Port used by the local auth proxy. */
     proxyPort: number;
     /** Start the proxy automatically with the app. */
@@ -68,6 +77,7 @@ export interface Settings {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
+    apiBaseUrl: DEFAULT_API_URL,
     proxyPort: 32123,
     autoStartProxy: false,
     lastAuthServer: '',
@@ -80,6 +90,7 @@ const SETTINGS_FILE = 'settings.json';
 export function sanitizeSettings(settings: Settings): Settings {
     const port = Number(settings?.proxyPort);
     return {
+        apiBaseUrl: normalizeApiUrl(settings?.apiBaseUrl),
         proxyPort: port >= 1024 && port <= 65535 ? port : DEFAULT_SETTINGS.proxyPort,
         autoStartProxy: Boolean(settings?.autoStartProxy),
         lastAuthServer: typeof settings?.lastAuthServer === 'string' ? settings.lastAuthServer : '',
@@ -107,4 +118,17 @@ export async function writeSettings(userDataPath: string, settings: Settings): P
     const tmp = `${file}.tmp`;
     await fs.writeFile(tmp, JSON.stringify(sanitizeSettings(settings), null, 2), 'utf8');
     await fs.rename(tmp, file);
+}
+
+/** http(s) URL doğrulaması; geçersizse varsayılana döner. */
+function normalizeApiUrl(value: unknown): string {
+    const raw = typeof value === 'string' ? value.trim().replace(/\/+$/, '') : '';
+    if (!raw) return DEFAULT_API_URL;
+    try {
+        const url = new URL(raw);
+        if (url.protocol === 'http:' || url.protocol === 'https:') return raw;
+    } catch {
+        /* geçersiz → varsayılan */
+    }
+    return DEFAULT_API_URL;
 }

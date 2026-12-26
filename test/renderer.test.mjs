@@ -38,7 +38,7 @@ async function mountApp(overrides = {}) {
     const bridge = {
         meta: async () => ({
             product: { name: 'EasyMC Desktop' },
-            version: '2.0.1',
+            version: '2.1.0',
             platform: 'win32 x64',
             versions: { electron: '45.0.0', chrome: '140', node: '22' },
             api: 'https://api.easymc.io/v1',
@@ -46,7 +46,10 @@ async function mountApp(overrides = {}) {
                 { name: 'Corman (Cormanz)', role: 'Orijinal yazar', note: 'easymc kütüphanesi', url: 'https://github.com/Cormanz' },
                 { name: 'Mualiy', role: 'Prebuild uygulama yapımcısı', note: 'ön derleme' },
             ],
-            links: { originalRepo: 'https://github.com/Cormanz/easymc' },
+            links: {
+                originalRepo: 'https://github.com/Cormanz/easymc',
+                infoSite: 'https://easymc.org',
+            },
         }),
         openExternal: async (url) => {
             calls.push(['openExternal', url]);
@@ -61,7 +64,12 @@ async function mountApp(overrides = {}) {
             },
         },
         settings: {
-            get: async () => ({ proxyPort: 32123, autoStartProxy: false, theme: 'dark' }),
+            get: async () => ({
+                apiBaseUrl: 'https://api.easymc.io/v1',
+                proxyPort: 32123,
+                autoStartProxy: false,
+                theme: 'dark',
+            }),
             set: async (patch) => {
                 calls.push(['settings.set', patch]);
                 return patch;
@@ -69,6 +77,12 @@ async function mountApp(overrides = {}) {
             onChange: () => () => undefined,
         },
         easy: {
+            service: async () => ({
+                online: true,
+                api: 'https://api.easymc.io/v1',
+                version: '1.4.2',
+                message: null,
+            }),
             clientSettings: async () => ({ version: '1.4.2', authServer: 'https://authserver.easymc.io' }),
             redeem: async (token) => ({
                 session: `sess-${token}`,
@@ -104,7 +118,7 @@ async function mountApp(overrides = {}) {
 
 test('boots: version, client settings and log history are rendered', async () => {
     const { doc } = await mountApp();
-    assert.equal(doc.getElementById('app-version').textContent, '2.0.1');
+    assert.equal(doc.getElementById('app-version').textContent, '2.1.0');
     assert.equal(doc.getElementById('meta-platform').textContent, 'win32 x64');
     assert.equal(doc.getElementById('client-version').textContent, '1.4.2');
     assert.equal(doc.getElementById('client-auth').textContent, 'https://authserver.easymc.io');
@@ -146,6 +160,12 @@ test('redeem fills the account card and the session list', async () => {
 test('a failing redeem shows the API message in the status bar', async () => {
     const { doc, dom } = await mountApp({
         easy: {
+            service: async () => ({
+                online: true,
+                api: 'https://api.easymc.io/v1',
+                version: '1.4.2',
+                message: null,
+            }),
             clientSettings: async () => ({ version: '1.4.2', authServer: 'x' }),
             redeem: async () => {
                 throw new Error("Error invoking remote method 'api:redeem': Error: Token geçersiz");
@@ -163,6 +183,62 @@ test('a failing redeem shows the API message in the status bar', async () => {
     assert.equal(doc.getElementById('status-text').textContent, 'Hata');
     assert.equal(doc.getElementById('toast').textContent, 'Token geçersiz');
     assert.equal(doc.getElementById('account-card').hidden, true);
+});
+
+test('servis kapalıyken uyarı şeridi görünür ve API adresi kaydedilebilir', async () => {
+    const { doc, dom, calls } = await mountApp({
+        easy: {
+            service: async (refresh) =>
+                refresh
+                    ? { online: true, api: 'https://api.example.org/v1', version: '9.9.9', message: null }
+                    : {
+                          online: false,
+                          api: 'https://api.easymc.io/v1',
+                          version: null,
+                          message: 'easymc.io servisi kalıcı olarak kapandı.',
+                      },
+            clientSettings: async () => ({ version: '9.9.9', authServer: 'https://auth.example.org' }),
+            redeem: async () => ({}),
+            sessionStatus: async () => ({}),
+            join: async () => null,
+            skin: async () => null,
+        },
+    });
+
+    // Açılışta servis kapalı → şerit görünür, durum "Servis kapalı".
+    const banner = doc.getElementById('service-banner');
+    assert.equal(banner.hidden, false);
+    assert.match(doc.getElementById('service-banner-text').textContent, /kapandı/);
+    assert.equal(doc.getElementById('api-pill').textContent, 'API: kapalı');
+    assert.equal(doc.getElementById('status-text').textContent, 'Servis kapalı');
+
+    // API adresini değiştir → yeniden dene → şerit kapanır.
+    doc.getElementById('api-url').value = 'https://api.example.org/v1';
+    doc.getElementById('api-save').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+    await new Promise((resolve) => setTimeout(resolve, 30));
+
+    const saved = calls.find((call) => call[0] === 'settings.set' && call[1].apiBaseUrl);
+    assert.equal(saved[1].apiBaseUrl, 'https://api.example.org/v1');
+    assert.equal(banner.hidden, true);
+    assert.equal(doc.getElementById('api-pill').textContent, 'API: v9.9.9');
+    assert.equal(doc.getElementById('status-text').textContent, 'Hazır');
+});
+
+test('tekrar eden günlük satırları tek satırda birleşir (×N)', async () => {
+    const { doc, logLines } = await mountApp();
+    const logEl = doc.getElementById('log');
+    const before = logEl.childElementCount;
+    const emit = logLines[0];
+
+    const entry = { time: new Date().toISOString(), level: 'warn', message: 'aynı hata', count: 1 };
+    emit(entry);
+    emit({ ...entry, count: 2, replaced: true });
+    emit({ ...entry, count: 3, replaced: true });
+
+    assert.equal(logEl.childElementCount, before + 1, 'tek satır eklenmeli');
+    const line = logEl.lastElementChild;
+    assert.match(line.textContent, /aynı hata/);
+    assert.match(line.textContent, /×3/);
 });
 
 test('join sends the session and serverId to the main process', async () => {

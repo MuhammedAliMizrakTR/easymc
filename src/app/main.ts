@@ -13,6 +13,7 @@ import * as path from 'node:path';
 import type { RunningAuthServer } from '../lib/server';
 import {
     CREDITS,
+    DEFAULT_API_URL,
     LINKS,
     PRODUCT,
     type Settings,
@@ -29,27 +30,67 @@ const easymc = require('../lib') as import('../lib').Client;
 
 type LogLevel = 'info' | 'warn' | 'error' | 'success';
 
+interface LogEntry {
+    time: string;
+    level: LogLevel;
+    message: string;
+    /** Aynı satır kaç kez tekrarlandı (spam'i tek satırda toplar). */
+    count?: number;
+    /** true ise renderer son satırı günceller, yenisini eklemez. */
+    replaced?: boolean;
+}
+
 const MAX_LOG_LINES = 500;
-const logBuffer: { time: string; level: LogLevel; message: string }[] = [];
+/** Aynı mesaj bu süre içinde tekrar ederse tek satırda birleştirilir. */
+const LOG_MERGE_WINDOW = 30_000;
+const logBuffer: LogEntry[] = [];
 
 let mainWindow: BrowserWindow | null = null;
 let authServer: RunningAuthServer | null = null;
 let settings: Settings = { ...DEFAULT_SETTINGS };
 let clientSettingsCache: any = null;
 
-/** Adds a line to the in-memory log and mirrors it to the renderer. */
+/**
+ * Adds a line to the in-memory log and mirrors it to the renderer.
+ *
+ * Aynı mesaj kısa sürede tekrar tekrar gelirse (ör. servis kapalıyken her
+ * denemede aynı hata) günlük satırı çoğaltılmaz; sayaç artırılır.
+ */
 function log(level: LogLevel, message: string) {
-    const entry = { time: new Date().toISOString(), level, message };
+    const text = String(message).replace(/\s+/g, ' ').trim();
+    const now = Date.now();
+    const last = logBuffer[logBuffer.length - 1];
+
+    if (last && last.level === level && last.message === text && now - Date.parse(last.time) < LOG_MERGE_WINDOW) {
+        last.count = (last.count ?? 1) + 1;
+        last.time = new Date(now).toISOString();
+        if (level === 'error') console.error(`[tekrar x${last.count}] ${text}`);
+        mainWindow?.webContents.send('log:line', { ...last, replaced: true });
+        return;
+    }
+
+    const entry: LogEntry = { time: new Date(now).toISOString(), level, message: text, count: 1 };
     logBuffer.push(entry);
     if (logBuffer.length > MAX_LOG_LINES) logBuffer.shift();
 
-    const line = `[${entry.time}] ${level.toUpperCase()} ${message}`;
+    const line = `[${entry.time}] ${level.toUpperCase()} ${text}`;
     if (level === 'error') console.error(line);
     else console.log(line);
 
     if (mainWindow && !mainWindow.isDestroyed()) {
         mainWindow.webContents.send('log:line', entry);
     }
+}
+
+/** Uygulamanın kullandığı API adresi (ortam değişkeni > ayar > varsayılan). */
+function apiUrl(): string {
+    return process.env.EASYMC_API_URL?.trim() || settings.apiBaseUrl || DEFAULT_API_URL;
+}
+
+/** API adresini istemciye uygular ve istemci ayarları önbelleğini temizler. */
+function applyApiUrl() {
+    easymc.api = apiUrl();
+    clientSettingsCache = null;
 }
 
 function createWindow() {
@@ -245,6 +286,7 @@ function registerIpc() {
         credits: CREDITS,
         links: LINKS,
         api: easymc.api,
+        defaultApi: DEFAULT_API_URL,
         theme: nativeTheme.shouldUseDarkColors ? 'dark' : 'light',
     }));
 
@@ -267,9 +309,31 @@ function registerIpc() {
     ipcMain.handle('settings:get', () => settings);
     ipcMain.handle('settings:set', async (_e, patch: Partial<Settings>) => {
         const next: Settings = sanitizeSettings({ ...settings, ...patch });
+        const apiChanged = next.apiBaseUrl !== settings.apiBaseUrl;
         await saveSettings(next);
+        if (apiChanged) {
+            applyApiUrl();
+            log('info', `API adresi güncellendi: ${settings.apiBaseUrl}`);
+        }
         log('info', 'Ayarlar güncellendi.');
         return settings;
+    });
+
+    /**
+     * Servis durumu: API ayakta mı? UI'daki uyarı şeridi bunu kullanır.
+     * Asla `throw` etmez, her zaman bir nesne döner.
+     */
+    ipcMain.handle('api:service', async (_e, refresh = false) => {
+        const api = apiUrl();
+        if (clientSettingsCache && !refresh) {
+            return { online: true, api, version: clientSettingsCache.version ?? null, message: null };
+        }
+        try {
+            clientSettingsCache = await easymc.clientSettings();
+            return { online: true, api, version: clientSettingsCache?.version ?? null, message: null };
+        } catch (err: any) {
+            return { online: false, api, version: null, message: String(err?.message ?? err) };
+        }
     });
 
     ipcMain.handle('api:clientSettings', async (_e, refresh = false) => {
@@ -351,6 +415,7 @@ if (!app.requestSingleInstanceLock()) {
     app.whenReady().then(async () => {
         app.setAppUserModelId('io.easymc.desktop');
         await loadSettings();
+        applyApiUrl();
         registerIpc();
         buildMenu();
         createWindow();
@@ -361,11 +426,16 @@ if (!app.requestSingleInstanceLock()) {
             .clientSettings())
             .then((s: any) => {
                 clientSettingsCache = s;
-                log('info', `EasyMC API hazır (istemci ${s?.version ?? '?'}).`);
+                log('success', `EasyMC API hazır (istemci ${s?.version ?? '?'}).`);
             })
-            .catch((err: any) =>
-                log('warn', `EasyMC API'ye ulaşılamadı: ${err?.message ?? err}`),
-            );
+            .catch((err: any) => {
+                log('warn', `Servis kullanılamıyor: ${err?.message ?? err}`);
+                log(
+                    'info',
+                    'Uygulama çevrimdışı çalışmaya devam eder: mevcut oturumlar ve yerel auth sunucusu kullanılabilir. ' +
+                        'Servis geri döndüğünde "Hesap" sekmesinden tekrar deneyebilirsin.',
+                );
+            });
 
         if (settings.autoStartProxy) {
             await startProxy().catch(() => undefined);

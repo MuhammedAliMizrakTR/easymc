@@ -13,6 +13,24 @@ istersen kendi yerel oturum (auth) sunucunu çalıştır.
 
 ---
 
+## ⚠️ Servis durumu (önemli)
+
+| Alan adı | Durum |
+| --- | --- |
+| `easymc.io` / `api.easymc.io/v1` | **Kalıcı olarak kapalı (2024).** Alan adı park edilmiş: API yerine "This domain may be for sale" HTML sayfası dönüyor. |
+| `easymc.org` | **Bilgi sitesi, API'si yok.** Kütüphaneyi ve geçmişini anlatır, GitHub ZIP'ine yönlendirir. `api.easymc.org` diye bir servis yoktur. |
+
+Yani servis başka bir alan adına **taşınmadı**. Bu depo, servis kapalıyken de
+çalışan bir istemci sunar:
+
+- Ham HTML/403 yanıtları artık kullanıcıya **anlaşılır tek satırlık mesaj** olarak gösterilir
+  (günlük `<!DOCTYPE html>` çöplüğüne dönmez, aynı hata `×N` olarak tek satırda birleşir).
+- Arayüzde **"Servis kapalı"** uyarı şeridi ve **Tekrar dene** düğmesi vardır.
+- API adresi **değiştirilebilir**: `Hesap → Servis adresi` alanı ya da
+  `EASYMC_API_URL` ortam değişkeni. Uyumlu bir sunucu (kendi kurduğun bir
+  EasyMC API'si) varsa uygulama ona yönlenir.
+- Yerel auth sunucusu, günlük, oturum araçları ve arayüz servis olmadan da çalışır.
+
 ## Neden "derlenmiş yapı" yoktu?
 
 Orijinal depo bir **kütüphane**ydi: `npm`'e yayınlanmak üzere tasarlanmıştı, bu
@@ -59,8 +77,8 @@ Windows'ta üretilen dosyalar:
 
 ```
 release/
-├─ EasyMC-Desktop-Setup-2.0.1-x64.exe      # NSIS kurulum sihirbazı
-├─ EasyMC-Desktop-Portable-2.0.1-x64.exe   # kurulumsuz tek dosya
+├─ EasyMC-Desktop-Setup-2.1.0-x64.exe      # NSIS kurulum sihirbazı
+├─ EasyMC-Desktop-Portable-2.1.0-x64.exe   # kurulumsuz tek dosya
 └─ win-unpacked/                           # paketlenmiş uygulama (hata ayıklama)
 ```
 
@@ -78,7 +96,9 @@ release/
 - **Sunucuya katılma** — `session/minecraft/join` isteğini doğrudan gönder
 - **Yerel auth sunucusu** — `authenticate`, `validate`, `refresh`,
   `session/minecraft/join`, `hasJoined`, `profile` uç noktaları
-- **Günlük** — yapılan her isteğin şeffaf kaydı (arayüzde canlı)
+- **Servis durumu** — kapalı/park edilmiş API için anlaşılır uyarı, tekrar dene
+- **Değiştirilebilir API adresi** — uyumlu bir sunucuya yönlendirme (ayar veya `EASYMC_API_URL`)
+- **Günlük** — yapılan her isteğin şeffaf kaydı (canlı, tekrar eden hatalar `×N`)
 - **Güvenlik** — `contextIsolation`, `sandbox`, CSP, daraltılmış IPC köprüsü;
   token'lar diske **yazılmaz**
 - **Atıf** — uygulama içinde "Hakkında" bölümünde tüm emeği geçenler
@@ -151,16 +171,18 @@ npm test
 - `test/renderer.test.mjs` — gerçek `index.html` + `renderer.js`, jsdom
   içinde sahte köprüyle: token alma, gezinme, hata gösterimi, proxy başlatma
 - `test/main.test.mjs` — sahte `electron` modülüyle gerçek ana süreç: IPC
-  sözleşmesi, ayar kalıcılığı (token yazılmaz), auth sunucusunun başlatılıp
-  durdurulması
+  sözleşmesi, ayar kalıcılığı (token yazılmaz), API adresi doğrulaması, auth
+  sunucusunun başlatılıp durdurulması
 
-Hiçbir test gerçek `easymc.io` servisine istek atmaz.
+Toplam **26 test**; hiçbiri gerçek ağa çıkmaz.
+
+Park edilmiş alan adı (HTML yanıtı) davranışı da ayrıca test edilir.
 
 ## Sürüm yayınlama
 
 ```bash
-git tag v2.0.1
-git push origin v2.0.1
+git tag v2.1.0
+git push origin v2.1.0
 ```
 
 Etiket itildiğinde GitHub Actions paketi üretir ve `.exe` dosyalarını sürüme

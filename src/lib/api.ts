@@ -42,23 +42,81 @@ export class EasyMCError extends Error {
     }
 }
 
+/** Hata mesajlarının üst sınırı: ham HTML/log arayüzü boğmasın. */
+const MAX_MESSAGE_LENGTH = 280;
+
+/** `easymc.io` barındırma sayfası (alan adı park edilmiş) için kısa mesaj. */
+export const SERVICE_OFFLINE_MESSAGE =
+    'easymc.io servisi kalıcı olarak kapandı ve alan adı park edilmiş durumda. ' +
+    'easymc.org yalnızca bilgi sitesidir, API sunmaz. Uyumlu bir sunucun varsa ' +
+    'API adresini Hesap sekmesinden değiştirebilirsin.';
+
+/** HTML gövdeyi tek satırlık okunabilir metne çevirir. */
+function htmlToText(html: string): string {
+    return html
+        .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+        .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/&nbsp;/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+}
+
+/**
+ * API yerine HTML dönen yanıtları (park edilmiş alan adı, proxy hata sayfası,
+ * yanlış `baseUrl` …) anlaşılır bir mesaja çevirir. HTML değilse `null`.
+ */
+export function describeHtmlResponse(body: unknown): string | null {
+    const text = typeof body === 'string' ? body : '';
+    if (!/^\s*<(!doctype|html|head|body)/i.test(text)) return null;
+
+    const plain = htmlToText(text);
+    if (/for sale|parked|domain may be|bu alan adı satılık/i.test(plain)) {
+        return SERVICE_OFFLINE_MESSAGE;
+    }
+    const snippet = plain.slice(0, 120);
+    return `Servis JSON yerine HTML döndürdü (servis kapalı veya adres yanlış olabilir): ${snippet}`;
+}
+
+/** Uzun mesajları kısaltır. */
+function truncate(message: string): string {
+    const single = String(message).replace(/\s+/g, ' ').trim();
+    return single.length > MAX_MESSAGE_LENGTH
+        ? `${single.slice(0, MAX_MESSAGE_LENGTH)}…`
+        : single;
+}
+
 /** Turns anything got/undici throws into a readable {@link EasyMCError}. */
 function wrapError(err: any): EasyMCError {
     if (err instanceof EasyMCError) return err;
     const statusCode: number | undefined = err?.response?.statusCode;
     const body = err?.response?.body;
-    let message = err?.message ?? String(err);
 
-    if (body) {
-        const apiMessage =
-            typeof body === 'string'
-                ? body
-                : body.message ?? body.error ?? body.reason ?? null;
-        if (apiMessage) message = `EasyMC API: ${apiMessage}`;
+    // Ham HTML: kullanıcıya sayfa kaynağı değil, ne olduğunu söyle.
+    const html = describeHtmlResponse(body);
+    if (html) return new EasyMCError(truncate(html), statusCode);
+
+    const apiMessage =
+        typeof body === 'string'
+            ? body
+            : body?.message ?? body?.error ?? body?.reason ?? null;
+
+    let message: string = apiMessage
+        ? `EasyMC API: ${apiMessage}`
+        : err?.message ?? String(err);
+
+    // Ağ hatalarını Türkçeleştir.
+    if (!apiMessage) {
+        const code = String(err?.code ?? '');
+        if (['ENOTFOUND', 'EAI_AGAIN', 'ECONNREFUSED', 'ETIMEDOUT', 'ECONNRESET'].includes(code)) {
+            message = `Sunucuya ulaşılamadı (${code}). İnternet bağlantını ve API adresini kontrol et.`;
+        } else if (/Timeout|timed out/i.test(String(err?.message ?? ''))) {
+            message = 'İstek zaman aşımına uğradı (20 sn). Sunucu yanıt vermiyor.';
+        }
     }
-    if (statusCode) message = `${message} (HTTP ${statusCode})`;
+    if (statusCode && statusCode !== 200) message = `${message} (HTTP ${statusCode})`;
 
-    return new EasyMCError(message, statusCode, body);
+    return new EasyMCError(truncate(message), statusCode);
 }
 
 /**
@@ -218,6 +276,9 @@ export class EasyMC {
         } as any).catch((e) => {
             throw wrapError(e);
         });
+        // HTTP 200 ama JSON değil (ör. park edilmiş alan adının HTML sayfası).
+        const html = describeHtmlResponse(res.body);
+        if (html) throw new EasyMCError(html);
         return res.body as T;
     }
     /** Low-level `POST` against the EasyMC API. */
@@ -230,6 +291,8 @@ export class EasyMC {
         } as any).catch((e) => {
             throw wrapError(e);
         });
+        const html = describeHtmlResponse(res.body);
+        if (html) throw new EasyMCError(html);
         return res.body as T;
     }
     /** Raw skin texture of a token, as a PNG buffer (or `null`). */

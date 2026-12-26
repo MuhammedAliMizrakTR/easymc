@@ -31,6 +31,8 @@ const api = {
     },
 
     easy: {
+        /** Servis ayakta mı? (asla reddetmez, { online, api, version, message } döner) */
+        service: (refresh = false) => ipcRenderer.invoke('api:service', refresh),
         clientSettings: (refresh = false) => ipcRenderer.invoke('api:clientSettings', refresh),
         redeem: (token: string) => ipcRenderer.invoke('api:redeem', token),
         sessionStatus: (sessions: string[]) => ipcRenderer.invoke('api:sessionStatus', sessions),

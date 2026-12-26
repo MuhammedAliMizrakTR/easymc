@@ -76,6 +76,19 @@ before(async () => {
                 return;
             }
 
+            // Park edilmiş alan adı taklidi: JSON yerine HTML, HTTP 200.
+            if (route === 'GET /v1/parked/v1/settings') {
+                res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+                return res.end(
+                    '<!DOCTYPE html><html lang="en"><head><title>easymc.io</title>' +
+                        '<style>body{background:#101c36}</style></head><body>' +
+                        '<h1>easymc.io</h1><div class="content">Find information, resources ' +
+                        'and relevant links for easymc.io.<br/>This domain may be for sale.</div>' +
+                        '<script src="https://assets.abovedomains.com/javascript/forsale.min.js"></script>' +
+                        '</body></html>',
+                );
+            }
+
             if (route === 'GET /v1/token/skin') {
                 res.writeHead(200, { 'content-type': 'image/png' });
                 return res.end(PNG);
@@ -154,6 +167,23 @@ test('getSkinBuffer returns the skin texture', async () => {
     assert.ok(buffer && buffer.length > 0);
     assert.equal(buffer.subarray(1, 4).toString('utf8'), 'PNG');
     assert.equal(await client.getSkinBuffer(''), null);
+});
+
+test('park edilmiş alan adı (HTML yanıtı) anlaşılır hata verir', async () => {
+    const parked = apiUrl.replace('/v1', '/v1/parked/v1');
+    const client = new EasyMC(parked);
+
+    await assert.rejects(
+        () => client.get('/settings'),
+        (error) => {
+            assert.ok(error instanceof EasyMCError);
+            assert.match(error.message, /park edilmiş|kapalı|HTML/i);
+            // Ham HTML kullanıcıya gösterilmez.
+            assert.equal(/<[a-z!/]/i.test(error.message), false, error.message);
+            assert.ok(error.message.length < 300, 'mesaj kısa olmalı');
+            return true;
+        },
+    );
 });
 
 /* ------------------------------------------------------------------ */
